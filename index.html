@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PV Operation · Relatório de Leads</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #080a14;
+  --surface: #0d1020;
+  --card: #111527;
+  --border: #1a1e35;
+  --border2: #242840;
+  --text: #e2e8f0;
+  --muted: #64748b;
+  --subtle: #1e2440;
+  --purple: #818cf8;
+  --purple-bg: #1a1535;
+  --green: #4ade80;
+  --green-bg: #0f2417;
+  --orange: #fb923c;
+  --orange-bg: #2d1a06;
+  --red: #f87171;
+  --red-bg: #2d0a0a;
+  --accent: #6366f1;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; display: flex; min-height: 100vh; }
+
+/* SIDEBAR */
+.sidebar {
+  width: 220px; min-height: 100vh; background: var(--surface);
+  border-right: 1px solid var(--border); padding: 24px 14px;
+  display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh;
+}
+.logo { display: flex; align-items: center; gap: 10px; margin-bottom: 32px; }
+.logo-icon {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  display: flex; align-items: center; justify-content: center; font-size: 18px;
+}
+.logo-name { font-size: 14px; font-weight: 600; color: #f1f5f9; }
+.logo-tag { font-size: 10px; color: var(--muted); }
+.nav-group { font-size: 10px; color: #2d3555; text-transform: uppercase; letter-spacing: .1em; padding: 0 8px; margin: 20px 0 6px; }
+.nav-item {
+  display: flex; align-items: center; gap: 9px; padding: 9px 10px;
+  border-radius: 8px; font-size: 13px; color: var(--muted);
+  cursor: pointer; transition: all .15s; text-decoration: none; margin-bottom: 2px;
+}
+.nav-item:hover { background: var(--subtle); color: var(--text); }
+.nav-item.active { background: var(--purple-bg); color: var(--purple); }
+.nav-icon { font-size: 15px; width: 18px; text-align: center; }
+.sidebar-footer { margin-top: auto; }
+.update-badge {
+  background: var(--green-bg); border: 1px solid #166534; border-radius: 8px;
+  padding: 10px 12px; font-size: 11px;
+}
+.update-badge .label { color: var(--muted); margin-bottom: 3px; }
+.update-badge .time { color: var(--green); font-weight: 500; }
+
+/* MAIN */
+.main { flex: 1; padding: 32px 36px; max-width: 960px; overflow-x: hidden; }
+.topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+.topbar-left h1 { font-size: 20px; font-weight: 600; color: #f1f5f9; }
+.topbar-left p { font-size: 13px; color: var(--muted); margin-top: 3px; }
+.live-pill { display: flex; align-items: center; gap: 6px; background: var(--green-bg); border: 1px solid #166534; border-radius: 20px; padding: 5px 12px; font-size: 12px; color: var(--green); }
+.live-dot { width: 6px; height: 6px; background: var(--green); border-radius: 50%; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+/* ALERT BAR */
+.alert-bar { background: var(--orange-bg); border: 1px solid #92400e; border-radius: 10px; padding: 12px 16px; margin-bottom: 20px; display: none; }
+.alert-bar .alert-title { font-size: 12px; font-weight: 500; color: var(--orange); margin-bottom: 6px; }
+.alert-item { font-size: 12px; color: #fbbf24; padding: 2px 0; }
+
+/* KPI GRID */
+.kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+.kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+.kpi-label { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+.kpi-value { font-size: 26px; font-weight: 500; }
+.kpi-value.purple { color: var(--purple); }
+.kpi-value.green { color: var(--green); }
+.kpi-value.white { color: #f1f5f9; }
+.kpi-sub { font-size: 11px; color: var(--muted); margin-top: 5px; }
+.kpi-sub.up { color: var(--green); }
+.kpi-sub.down { color: var(--red); }
+
+/* SECTIONS */
+.section { margin-bottom: 28px; }
+.section-header {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
+  padding-bottom: 12px; border-bottom: 1px solid var(--border);
+}
+.section-title { font-size: 15px; font-weight: 500; color: #cbd5e1; }
+.section-chip { font-size: 11px; background: var(--subtle); color: var(--muted); padding: 3px 10px; border-radius: 20px; }
+
+/* CARDS */
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+/* TABLE */
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; padding: 9px 12px; color: var(--muted); font-weight: 400; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; border-bottom: 1px solid var(--border); }
+td { padding: 11px 12px; border-bottom: 1px solid #0f1220; color: #94a3b8; }
+tr:last-child td { border-bottom: none; }
+td.val { font-weight: 500; color: #e2e8f0; text-align: right; }
+td.val.purple { color: var(--purple); }
+
+/* BADGE */
+.badge { display: inline-flex; align-items: center; justify-content: center; padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 500; }
+.badge.ok { background: var(--green-bg); color: var(--green); border: 1px solid #166534; }
+.badge.warn { background: var(--orange-bg); color: var(--orange); border: 1px solid #92400e; }
+.badge.err { background: var(--red-bg); color: var(--red); border: 1px solid #7f1d1d; }
+
+/* BAR */
+.bar-row { margin-bottom: 12px; }
+.bar-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+.bar-track { height: 6px; background: var(--subtle); border-radius: 3px; overflow: hidden; }
+.bar-fill { height: 6px; border-radius: 3px; transition: width .6s ease; }
+
+/* CLIENTE CARD */
+.cliente-card {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+  padding: 14px 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 14px;
+}
+.avatar {
+  width: 40px; height: 40px; border-radius: 50%; background: #312e81;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 600; font-size: 13px; color: var(--purple); flex-shrink: 0;
+}
+.cliente-info .name { font-size: 14px; font-weight: 500; color: #f1f5f9; }
+.cliente-info .empresa { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.cliente-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.tag { font-size: 11px; padding: 2px 8px; border-radius: 4px; }
+.tag.origem { background: var(--purple-bg); color: var(--purple); }
+.tag.camp { background: var(--green-bg); color: var(--green); }
+.tag.valor { background: var(--subtle); color: #e2e8f0; font-weight: 500; }
+.cliente-valor { margin-left: auto; font-size: 15px; font-weight: 600; color: var(--green); flex-shrink: 0; }
+
+/* LOADING */
+.loading { text-align: center; padding: 80px 0; color: var(--muted); }
+.spinner { width: 32px; height: 32px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; margin: 0 auto 16px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* EMPTY */
+.empty { text-align: center; padding: 32px; color: var(--muted); font-size: 13px; }
+
+/* CHART */
+.chart-wrap { position: relative; height: 160px; }
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  body { flex-direction: column; }
+  .sidebar { width: 100%; height: auto; min-height: unset; position: relative; flex-direction: row; flex-wrap: wrap; gap: 4px; padding: 12px; }
+  .logo { margin-bottom: 0; }
+  .nav-group { display: none; }
+  .sidebar-footer { display: none; }
+  .main { padding: 16px; }
+  .kpi-grid { grid-template-columns: 1fr 1fr; }
+  .two-col { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<nav class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">☀️</div>
+    <div>
+      <div class="logo-name">PV Operation</div>
+      <div class="logo-tag">Dashboard de leads</div>
+    </div>
+  </div>
+
+  <div class="nav-group">Relatório</div>
+  <a class="nav-item active" href="#aquisicao">
+    <span class="nav-icon">🎯</span> Aquisição
+  </a>
+  <a class="nav-item" href="#velocidade">
+    <span class="nav-icon">⚡</span> Velocidade
+  </a>
+  <a class="nav-item" href="#whatsapp">
+    <span class="nav-icon">💬</span> WhatsApp
+  </a>
+  <a class="nav-item" href="#receita">
+    <span class="nav-icon">💰</span> Receita
+  </a>
+
+  <div class="sidebar-footer">
+    <div class="update-badge">
+      <div class="label">Última atualização</div>
+      <div class="time" id="last-update">Carregando...</div>
+    </div>
+  </div>
+</nav>
+
+<main class="main" id="app">
+  <div class="loading">
+    <div class="spinner"></div>
+    <p>Carregando relatório...</p>
+  </div>
+</main>
+
+<script>
+const API = 'https://webn8n.pvoperation.com/webhook/relatorio-json';
+
+function fmt(n) {
+  if (n == null) return '—';
+  return typeof n === 'number' ? n.toLocaleString('pt-BR') : n;
+}
+
+function badge(val, meta, inverso) {
+  if (val == null || val === '—') return '<span class="badge warn">—</span>';
+  const num = parseFloat(String(val).replace('%',''));
+  const ok = inverso ? num <= meta : num >= meta;
+  const cls = ok ? 'ok' : (inverso ? (num <= meta * 1.5 ? 'warn' : 'err') : (num >= meta * 0.7 ? 'warn' : 'err'));
+  return '<span class="badge ' + cls + '">' + (ok ? '✓ meta' : '⚠ fora') + '</span>';
+}
+
+function initials(name) {
+  return (name || '?').split(' ').map(w => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+}
+
+function colorBar(key) {
+  const m = { 'Facebook': '#6366f1', 'Instagram': '#a855f7', 'Google': '#22c55e', 'Google Ads': '#22c55e', 'Indicação': '#f59e0b', 'Orgânico': '#06b6d4' };
+  return m[key] || '#64748b';
+}
+
+async function load() {
+  let sd = {};
+  try {
+    const r = await fetch(API);
+    const raw = await r.json();
+    if (raw.dadosResumo) sd = JSON.parse(raw.dadosResumo);
+    if (raw.geradoEm) {
+      document.getElementById('last-update').textContent =
+        new Date(raw.geradoEm).toLocaleString('pt-BR');
+    }
+  } catch(e) {
+    document.getElementById('app').innerHTML =
+      '<div class="loading"><p style="color:#f87171">Erro ao carregar dados.<br>Tente novamente em instantes.</p></div>';
+    return;
+  }
+
+  const aq  = sd.aquisicao || {};
+  const vel = sd.velocidade || sd.velocidade_atendimento || {};
+  const wa  = sd.whatsapp || {};
+  const rec = sd.receita || {};
+  const leads = sd.leads_detalhes || sd.leads || [];
+  const alertas = sd.alertas || [];
+  const semana = sd.semana || '—';
+
+  const totalLeads = aq.total_leads || 0;
+  const taxaLeitura = parseInt(wa.taxa_leitura) || 0;
+  const taxaResposta = parseInt(wa.taxa_resposta) || 0;
+  const tempoMedio = vel.tempo_medio_min ?? vel.tempo_medio_minutos;
+  const pct5 = vel.pct_atendidos_5min ?? vel.pct_5min;
+  const semAtend = vel.leads_sem_atendimento ?? vel.sem_atendimento ?? 0;
+  const enviados = wa.enviados || wa.total_enviados || 0;
+  const entregues = wa.entregues || 0;
+  const lidos = wa.lidos || 0;
+  const respondidos = wa.respondidos || wa.respondidos_pelo_lead || 0;
+  const falhos = wa.falhos || 0;
+  const abandonadas = wa.conversas_abandonadas ?? wa.abandonadas ?? 0;
+  const nuncaResp = wa.nunca_responderam || 0;
+  const clientes = rec.clientes || [];
+  const vendas = rec.vendas_confirmadas ?? rec.vendas ?? 0;
+
+  const por_origem = Object.entries(aq.por_origem || {});
+  const por_campanha = Object.entries(aq.por_campanha || {}).slice(0, 10);
+  const por_anuncio = Object.entries(aq.por_anuncio || {}).filter(([k]) => k !== 'N/A').slice(0, 8);
+
+  const alertHTML = alertas.length ? `
+    <div class="alert-bar" style="display:block">
+      <div class="alert-title">⚠ ${alertas.length} alerta${alertas.length > 1 ? 's' : ''} identificado${alertas.length > 1 ? 's' : ''}</div>
+      ${alertas.map(a => '<div class="alert-item">· ' + a + '</div>').join('')}
+    </div>` : '';
+
+  const barsHTML = por_origem.map(([k, v]) => {
+    const w = totalLeads ? Math.round(v / totalLeads * 100) : 0;
+    return `<div class="bar-row">
+      <div class="bar-label"><span>${k}</span><span>${v} leads</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${w}%;background:${colorBar(k)}"></div></div>
+    </div>`;
+  }).join('');
+
+  const campRows = por_campanha.map(([k, v]) =>
+    `<tr><td>${k}</td><td class="val purple">${v}</td></tr>`
+  ).join('') || '<tr><td colspan="2" class="empty">Sem dados de campanha</td></tr>';
+
+  const adRows = por_anuncio.map(([k, v]) =>
+    `<tr><td>${k}</td><td class="val purple">${v}</td></tr>`
+  ).join('') || '<tr><td colspan="2" class="empty">Sem dados de anúncio</td></tr>';
+
+  const velRows = [
+    ['Tempo médio até 1ª mensagem', tempoMedio != null ? tempoMedio + ' min' : null, 1, true],
+    ['Tempo até 1º atendimento humano', tempoMedio != null ? tempoMedio + ' min' : null, 5, true],
+    ['% atendidos em até 5 min', pct5 != null ? pct5 + '%' : null, 90, false],
+    ['Leads sem atendimento', semAtend, 0, true],
+  ].map(([ind, real, meta, inv]) =>
+    `<tr><td>${ind}</td><td class="val">${fmt(real)}</td><td style="color:var(--muted)">${inv ? '< ' : '≥ '}${meta}${typeof meta === 'number' && meta <= 100 && !inv ? '%' : ''}</td><td style="text-align:right">${badge(real, meta, inv)}</td></tr>`
+  ).join('');
+
+  const taxaEntrega = enviados ? Math.round(entregues / enviados * 100) : 0;
+  const waRows = [
+    ['Mensagens enviadas', enviados],
+    ['Mensagens entregues', entregues + (enviados ? ' (' + taxaEntrega + '%)' : '')],
+    ['Taxa de leitura', taxaLeitura + '%'],
+    ['Taxa de resposta', taxaResposta + '%'],
+    ['Tempo médio para responder', tempoMedio != null ? tempoMedio + ' min' : '—'],
+    ['Conversas iniciadas', enviados],
+    ['Conversas abandonadas', abandonadas],
+    ['Leads que nunca responderam', nuncaResp],
+    ['Mensagens com falha', falhos],
+  ].map(([k, v]) =>
+    `<tr><td>${k}</td><td class="val">${fmt(v)}</td></tr>`
+  ).join('');
+
+  const clientesHTML = clientes.length ? clientes.map(c => `
+    <div class="cliente-card">
+      <div class="avatar">${initials(c.nome)}</div>
+      <div class="cliente-info" style="flex:1">
+        <div class="name">${c.nome || 'Cliente'}</div>
+        <div class="empresa">${c.empresa || ''}</div>
+        <div class="cliente-tags">
+          ${c.origem ? '<span class="tag origem">' + c.origem + '</span>' : ''}
+          ${c.campanha && c.campanha !== 'Sem campanha' ? '<span class="tag camp">' + c.campanha + '</span>' : ''}
+        </div>
+      </div>
+      ${c.valor ? '<div class="cliente-valor">R$ ' + Number(c.valor).toLocaleString('pt-BR') + '</div>' : ''}
+    </div>
+  `).join('') : '<div class="empty">Nenhuma venda confirmada neste período</div>';
+
+  document.getElementById('app').innerHTML = `
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>Relatório de leads</h1>
+        <p>${semana}</p>
+      </div>
+      <div class="live-pill"><div class="live-dot"></div> Ao vivo</div>
+    </div>
+
+    ${alertHTML}
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Leads gerados</div>
+        <div class="kpi-value purple">${totalLeads}</div>
+        <div class="kpi-sub">${por_origem.length} origem${por_origem.length !== 1 ? 's' : ''}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Taxa de leitura WA</div>
+        <div class="kpi-value ${taxaLeitura >= 60 ? 'green' : 'white'}">${taxaLeitura}%</div>
+        <div class="kpi-sub">de ${enviados} enviados</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Tempo atendimento</div>
+        <div class="kpi-value ${tempoMedio != null && tempoMedio <= 5 ? 'green' : 'white'}">${tempoMedio != null ? tempoMedio + ' min' : '—'}</div>
+        <div class="kpi-sub ${tempoMedio != null ? (tempoMedio <= 5 ? 'up' : 'down') : ''}">${tempoMedio != null ? (tempoMedio <= 5 ? '✓ dentro da meta' : '⚠ acima da meta') : 'meta < 5 min'}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Vendas confirmadas</div>
+        <div class="kpi-value ${vendas > 0 ? 'green' : 'white'}">${vendas}</div>
+        <div class="kpi-sub">${clientes.length > 0 ? clientes.map(c => c.nome?.split(' ')[0]).join(', ') : 'nenhuma ainda'}</div>
+      </div>
+    </div>
+
+    <!-- AQUISIÇÃO -->
+    <div class="section" id="aquisicao">
+      <div class="section-header">
+        <span class="section-title">🎯 Aquisição</span>
+        <span class="section-chip">qualidade do tráfego</span>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:14px">Por origem</div>
+          ${barsHTML || '<div class="empty">Sem dados de origem</div>'}
+        </div>
+        <div class="card">
+          <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px">Por campanha</div>
+          <table><tr><th>Campanha</th><th style="text-align:right">Leads</th></tr>${campRows}</table>
+        </div>
+      </div>
+      ${por_anuncio.length ? `
+      <div class="card" style="margin-top:14px">
+        <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px">Por anúncio</div>
+        <table><tr><th>Anúncio</th><th style="text-align:right">Leads</th></tr>${adRows}</table>
+      </div>` : ''}
+    </div>
+
+    <!-- VELOCIDADE -->
+    <div class="section" id="velocidade">
+      <div class="section-header">
+        <span class="section-title">⚡ Velocidade de atendimento</span>
+        <span class="section-chip">o que mais muda resultado</span>
+      </div>
+      <div class="card">
+        <table>
+          <tr><th>Indicador</th><th>Real</th><th>Meta</th><th style="text-align:right">Status</th></tr>
+          ${velRows}
+        </table>
+      </div>
+    </div>
+
+    <!-- WHATSAPP -->
+    <div class="section" id="whatsapp">
+      <div class="section-header">
+        <span class="section-title">💬 Umbler · WhatsApp</span>
+        <span class="section-chip">o relatório que pouca empresa tem</span>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <table>
+            <tr><th>Métrica</th><th style="text-align:right">Valor</th></tr>
+            ${waRows}
+          </table>
+        </div>
+        <div class="card">
+          <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:14px">Funil de engajamento</div>
+          <div class="chart-wrap"><canvas id="waChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RECEITA -->
+    <div class="section" id="receita">
+      <div class="section-header">
+        <span class="section-title">💰 Receita</span>
+        <span class="section-chip">${vendas} venda${vendas !== 1 ? 's' : ''} · quem são os clientes</span>
+      </div>
+      ${clientesHTML}
+    </div>
+  `;
+
+  // Chart WhatsApp funnel
+  if (enviados) {
+    const ctx = document.getElementById('waChart')?.getContext('2d');
+    if (ctx) {
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Enviados', 'Entregues', 'Lidos', 'Respondidos'],
+          datasets: [{
+            data: [enviados, entregues, lidos, respondidos],
+            backgroundColor: ['#4f46e5', '#6366f1', '#818cf8', '#4ade80'],
+            borderRadius: 6,
+            borderSkipped: false
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.raw + ' msgs' } } },
+          scales: {
+            x: { grid: { color: '#1a1e35' }, ticks: { color: '#64748b', font: { size: 11 } } },
+            y: { grid: { color: '#1a1e35' }, ticks: { color: '#64748b', font: { size: 11 } } }
+          }
+        }
+      });
+    }
+  }
+
+  // Sidebar active on scroll
+  const sections = ['aquisicao','velocidade','whatsapp','receita'];
+  const navItems = document.querySelectorAll('.nav-item');
+  window.addEventListener('scroll', () => {
+    let current = sections[0];
+    sections.forEach(id => {
+      const el = document.getElementById(id);
+      if (el && window.scrollY >= el.offsetTop - 120) current = id;
+    });
+    navItems.forEach(item => {
+      item.classList.toggle('active', item.getAttribute('href') === '#' + current);
+    });
+  });
+}
+
+load();
+</script>
+</body>
+</html>
